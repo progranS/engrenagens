@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engrenagens em movimento</title>
+<meta name="claude:search" content="Laboratório virtual de engrenagens para aulas de elementos de máquinas. O aluno escolhe dentes retos, helicoidal, interna, pinhão e cremalheira, cônica ou sem-fim e coroa, ajusta dentes, módulo, rotação e torque e vê o engrenamento animado em 2D ou 3D, com gráficos de entrada e saída. Inclui comparação lado a lado, simulação de falhas com espectro de vibração, quiz com correção comentada e painel do professor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: laboratório didático de elementos de máquinas — claro, preciso, sem enfeite.
+   IDEA: a bancada de ensaios: o par engrenado é a peça, os painéis são os instrumentos.
+   PICTURE: engrenagens com perfil evolvente real, girando e engrenando, cotadas como em desenho técnico.
+   COLOUR and TYPE: branco, grafite, pinhão cobalto e coroa vermelhão; Archivo nos títulos, IBM Plex no texto e nos números.
+   LAYOUT: faixa grafite com abas; bancada (simulação) no topo, controles ao lado, resultados e gráficos abaixo. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#14181d,#e7ebf0);--mute:light-dark(#56606d,#9aa5b1);--line:light-dark(#dde2e8,#2a333d);--pn:light-dark(#f3f5f8,#161c23);--g1:light-dark(#2457c5,#6b98ff);--g2:light-dark(#e4472b,#ff7a5c);--st:light-dark(#8b95a1,#6e7884);--ok:light-dark(#137a43,#4cc98a);--bad:light-dark(#c62828,#ff6b6b);--top:#14181d;--hi:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800}h3{font-size:18px;font-weight:600}
+.band{padding:clamp(22px,3.4vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.btn[aria-pressed=true],.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--g1);outline-offset:2px}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}.muted{color:var(--mute)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--top);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;padding:22px max(4vw,16px) 0}
+.top h1{font-size:clamp(28px,4vw,46px);font-weight:800}.top p{margin:6px 0 14px;color:#c7cfd8;max-width:62ch}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+nav.tabs a{flex:none;color:#d6dde5;text-decoration:none;padding:12px 14px;border-bottom:4px solid transparent;font-weight:600;min-height:44px}
+nav.tabs a.on{color:#fff;border-color:var(--hi)}
+</style>
+<header class="top">
+ <div class="wrap">
+  <div><h1>Engrenagens em movimento</h1><p>Laboratório virtual de transmissão: escolha o tipo de engrenagem, ajuste a geometria e acompanhe rotação, torque e forças no engrenamento.</p></div>
+  <nav class="tabs" aria-label="Seções">
+   <a href="#simulacao">Simulação</a><a href="#comparacao">Comparação</a><a href="#falhas">Falhas</a><a href="#quiz">Quiz</a><a href="#docente">Painel docente</a>
+  </nav>
+ </div>
+</header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.types{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.types .btn{border-radius:999px}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px}
+@media(max-width:900px){.bench{grid-template-columns:minmax(0,1fr)}}
+.stage{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--pn);display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line);background:var(--bg)}
+.bar label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-left:auto}
+.bar input[type=range]{width:120px}
+#stage{min-height:clamp(340px,52vw,520px);flex:1}
+#v3d{position:absolute;inset:0;display:none}#v3d canvas{width:100%!important;height:100%!important;cursor:grab}
+#msg3d{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.desc{padding:12px 14px;border-top:1px solid var(--line);background:var(--bg);font-size:15px}
+.ctrl{display:grid;gap:12px;align-content:start}
+.ctrl .row{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:4px 10px;align-items:center}
+.ctrl .row[hidden]{display:none}.ctrl .row span{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.ctrl input[type=number]{width:100%;min-height:40px;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg);text-align:right}
+input[type=range]{accent-color:var(--g1);min-height:32px}
+.warn{background:light-dark(#fff4cc,#3a3112);border-radius:10px;padding:10px 12px;font-size:14px}
+.roteiro{display:none;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:12px;border-radius:12px;background:var(--hi);color:#14181d}
+.roteiro.on{display:flex}.roteiro .btn{background:#fff;border-color:#14181d;color:#14181d}
+</style>
+<main>
+<section id="simulacao" class="view band"><div class="wrap">
+ <div class="roteiro" id="roteiro"></div>
+ <div class="types" id="types" role="group" aria-label="Tipo de engrenagem"></div>
+ <div class="bench">
+  <div class="stage">
+   <div class="bar">
+    <button class="btn" id="b2d" aria-pressed="true">2D</button><button class="btn" id="b3d" aria-pressed="false">3D</button>
+    <button class="btn" id="bplay">Pausar</button><button class="btn" id="bgeo" aria-pressed="true">Cotas</button>
+    <label for="slow">Câmera lenta <input type="range" id="slow" min="0.01" max="1" step="0.01" value="0.08"><b class="num" id="slowv">8%</b></label>
+   </div>
+   <div class="fig" id="stage"><canvas id="cv"></canvas><div id="v3d"></div><div id="msg3d"></div></div>
+   <div class="desc" id="desc"></div>
+  </div>
+  <div class="ctrl" id="ctrl"></div>
+ </div>
+</div></section>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.kpi{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0 0 18px}
+.kpi div{display:grid}.kpi small{color:var(--mute);font-size:14px}.kpi b{font-size:clamp(26px,3.4vw,38px);font-family:"IBM Plex Mono",monospace;font-weight:500;line-height:1.1}
+dl.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:10px 0 0;font-size:15px}
+dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:760px){.charts{grid-template-columns:minmax(0,1fr)}}
+.charts .fig{min-height:210px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:6px 0}.leg i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.bars{display:grid;gap:8px;margin-top:10px}.bars .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:14px}
+.bars .t{height:14px;border-radius:4px;background:var(--pn);overflow:hidden}.bars .t i{display:block;height:100%;border-radius:4px}
+.bars .r b{text-align:right;font-weight:500}
+</style>
+<section id="sim-res" class="view band" style="padding-top:0"><div class="wrap">
+ <div class="kpi" id="kpi"></div>
+ <div class="res">
+  <div class="card"><h3>Geometria</h3><dl class="kv" id="rgeo"></dl></div>
+  <div class="card"><h3>Transmissão</h3><dl class="kv" id="rtra"></dl></div>
+  <div class="card"><h3>Forças no dente do pinhão</h3><dl class="kv" id="rfor"></dl></div>
+ </div>
+ <div class="charts">
+  <div class="card"><h3>Rotação: entrada × saída</h3><div class="leg" id="lg1"></div><div class="fig"><canvas id="ch1"></canvas></div></div>
+  <div class="card"><h3>Torque: entrada × saída</h3><div class="leg" id="lg2"></div><div class="fig"><canvas id="ch2"></canvas></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h3>Comparação direta</h3><div class="bars" id="bars"></div>
+  <p class="small muted" style="margin:10px 0 0">Mude a rotação ou o torque de entrada e observe a resposta nos gráficos: a máquina acelera com inércia até o novo regime.</p></div>
+</div></section>
+
+<style>
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.cmp .card{padding:0;overflow:hidden}.cmp .hd{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.cmp select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);flex:1}
+.cmp .fig{min-height:300px;background:var(--pn)}.cmp dl{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}td.n{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section id="comparacao" class="view band"><div class="wrap">
+ <h2>Tipos lado a lado</h2>
+ <p class="muted" style="max-width:70ch">Os dois painéis usam os mesmos z₁, z₂, módulo, rotação e torque definidos na simulação, para que a diferença venha só do tipo de engrenagem.</p>
+ <div class="cmp">
+  <div class="card"><div class="hd"><b style="color:var(--g1)">A</b><select id="ca" aria-label="Tipo A"></select></div><div class="fig"><canvas id="cva"></canvas></div><dl class="kv" id="da"></dl></div>
+  <div class="card"><div class="hd"><b style="color:var(--g2)">B</b><select id="cb" aria-label="Tipo B"></select></div><div class="fig"><canvas id="cvb"></canvas></div><dl class="kv" id="db"></dl></div>
+ </div>
+ <h3 style="margin:8px 0">Todos os tipos com os parâmetros atuais</h3>
+ <div class="scroll"><table class="stack" id="tcmp"></table></div>
+</div></section>
+
+<style>
+.fl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.fl{grid-template-columns:minmax(0,1fr)}}
+.fl .fig{min-height:clamp(300px,40vw,440px);background:var(--pn);border-radius:14px;border:1px solid var(--line)}
+.fs{display:grid;gap:14px}.fs .card{padding:14px}
+.fs label{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.fs input{width:100%}
+.diag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+@media(max-width:860px){.diag{grid-template-columns:minmax(0,1fr)}}
+.diag p{margin:6px 0 0;font-size:15px}
+.meter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:700px){.meter{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meter div{background:var(--pn);border-radius:12px;padding:12px}.meter small{display:block;color:var(--mute);font-size:13px}.meter b{font:500 22px "IBM Plex Mono",monospace}
+#spec{min-height:240px}
+</style>
+<section id="falhas" class="view band"><div class="wrap">
+ <h2>Falhas no engrenamento</h2>
+ <p class="muted" style="max-width:72ch">Aumente cada falha e observe o dente, a eficiência e a assinatura de vibração. As falhas também valem para a aba Simulação.</p>
+ <div class="fl">
+  <div class="fig"><canvas id="cvf"></canvas></div>
+  <div class="fs">
+   <div class="card"><label for="fw">Desgaste dos dentes <span class="num" id="fwv">0%</span></label><input type="range" id="fw" min="0" max="1" step="0.01" value="0"><p class="small muted" style="margin:6px 0 0">Afina o perfil e encurta a cabeça do dente; aumenta a folga.</p></div>
+   <div class="card"><label for="fm">Desalinhamento <span class="num" id="fmv">0%</span></label><input type="range" id="fm" min="0" max="1" step="0.01" value="0"><p class="small muted" style="margin:6px 0 0">Afasta e inclina o eixo da coroa; gera batimento uma vez por volta.</p></div>
+   <div class="card"><label for="fu">Lubrificação deficiente <span class="num" id="fuv">0%</span></label><input type="range" id="fu" min="0" max="1" step="0.01" value="0"><p class="small muted" style="margin:6px 0 0">Eleva o atrito e a temperatura; surgem crateras (pitting) nos flancos.</p></div>
+   <button class="btn" id="freset">Restaurar condição nominal</button>
+  </div>
+ </div>
+ <div class="meter" id="meter"></div>
+ <div class="card" style="margin-top:16px"><h3>Espectro de vibração simulado</h3>
+  <p class="small muted" style="margin:4px 0 0">Picos na frequência de engrenamento f<sub>m</sub> = n₁·z₁/60 e harmônicas; bandas laterais espaçadas da rotação dos eixos indicam modulação por desalinhamento ou dano.</p>
+  <div class="fig" id="specbox"><canvas id="spec"></canvas></div></div>
+ <div class="diag" id="diag"></div>
+</div></section>
+
+<style>
+.qz{display:grid;gap:16px;max-width:860px}
+.q .ops{display:grid;gap:8px;margin-top:12px}
+.q .ops button{text-align:left;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.q .ops button.ok{border-color:var(--ok);background:light-dark(#e6f5ec,#10301f)}
+.q .ops button.no{border-color:var(--bad);background:light-dark(#fdecea,#3a1616)}
+.q .fb{margin-top:12px;padding:12px;border-radius:10px;background:var(--pn);font-size:15px;display:none}.q .fb.on{display:block}
+.score{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+.score b{font:500 28px "IBM Plex Mono",monospace}
+.note{background:var(--pn);border-left:4px solid var(--hi);padding:10px 14px;border-radius:8px;margin:10px 0;display:none}.note.on{display:block}
+</style>
+<section id="quiz" class="view band"><div class="wrap">
+ <h2>Quiz de engrenagens</h2>
+ <div class="note" id="qnote"></div>
+ <div class="score"><span class="muted">Acertos</span><b id="qs">0 / 0</b><button class="btn" id="qnew">Nova rodada</button></div>
+ <div class="qz" id="qz"></div>
+</div></section>
+
+<style>
+.doc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:800px){.doc{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:3px;accent-color:var(--g1);flex:none}
+textarea{width:100%;min-height:110px;font:16px/1.5 inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#dmsg{min-height:1.5em;margin-top:8px}
+</style>
+<section id="docente" class="view band"><div class="wrap">
+ <h2>Painel docente</h2>
+ <p class="muted" style="max-width:72ch">Escolha as demonstrações e as questões da aula. Ao aplicar, as demonstrações aparecem como roteiro no topo da Simulação e o Quiz mostra só as questões selecionadas. A seleção fica salva neste navegador.</p>
+ <div class="doc">
+  <div class="card"><h3>Demonstrações</h3><div id="ddemo"></div></div>
+  <div class="card"><h3>Questões do quiz</h3><div id="dq"></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h3>Orientação para a turma</h3>
+  <label class="small muted" for="dnote">Aparece no topo do quiz.</label>
+  <textarea id="dnote" placeholder="Ex.: Resolva as questões após a demonstração do sem-fim autotravante."></textarea>
+  <div class="acts"><button class="btn on" id="dapply">Aplicar à turma</button><button class="btn" id="dall">Selecionar tudo</button><button class="btn" id="dclr">Limpar seleção</button><button class="btn" id="dcopy">Copiar roteiro</button></div>
+  <div id="dmsg" class="small muted" role="status"></div>
+ </div>
+</div></section>
+</main>
+<span id="probe" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><i style="color:var(--g1)"></i><i style="color:var(--g2)"></i><i style="color:var(--ink)"></i><i style="color:var(--mute)"></i><i style="color:var(--line)"></i><i style="color:var(--pn)"></i><i style="color:var(--st)"></i><i style="color:var(--bg)"></i><i style="color:var(--bad)"></i></span>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const D2R=Math.PI/180,TAU=Math.PI*2,PI=Math.PI;
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const TYPES={
+ reto:{n:'Dentes retos',eixos:'Paralelos',eta:.985,ruido:'Maior em alta rotação',custo:'Baixo',uso:'Câmbios simples, bombas, máquinas-ferramenta',desc:'Dentes paralelos ao eixo. O contato ocorre em toda a largura de uma vez: simples e eficiente, porém mais ruidosa em altas velocidades. Os eixos giram em sentidos opostos.'},
+ helicoidal:{n:'Helicoidal',eixos:'Paralelos',eta:.975,ruido:'Baixo',custo:'Médio',uso:'Redutores industriais, câmbios automotivos',desc:'Dentes inclinados de um ângulo β. O contato é progressivo, o que reduz ruído e aumenta a capacidade de carga, mas aparece a força axial Fa = Ft·tan β, que exige mancais de escora.'},
+ interna:{n:'Interna',eixos:'Paralelos',eta:.985,ruido:'Baixo',custo:'Médio',uso:'Trens planetários, redutores compactos',desc:'Pinhão girando dentro de uma coroa com dentes internos. Os eixos giram no mesmo sentido e a distância entre centros é a = (d₂ − d₁)/2: montagem compacta, base dos trens planetários.'},
+ cremalheira:{n:'Pinhão e cremalheira',eixos:'Rotação → translação',eta:.97,ruido:'Médio',custo:'Baixo',uso:'Direção automotiva, CNC, portões',desc:'Converte rotação em movimento linear. A cremalheira é uma engrenagem de raio infinito: v = ω·r₁ e a força de avanço é F = T₁/r₁ (descontadas as perdas).'},
+ conica:{n:'Cônica',eixos:'Concorrentes (90°)',eta:.97,ruido:'Médio',custo:'Alto',uso:'Diferencial, furadeiras, cabeçotes angulares',desc:'Dentes sobre cones primitivos com vértice comum. Transmite potência entre eixos que se cruzam; os ângulos de cone obedecem a tan δ₁ = z₁/z₂.'},
+ semfim:{n:'Sem-fim e coroa',eixos:'Reversos (90°)',eta:null,ruido:'Muito baixo',custo:'Médio',uso:'Elevadores de carga, guinchos, comportas',desc:'Parafuso sem-fim engrenando com uma coroa. Grandes reduções num único estágio (i = z₂/entradas). Há muito deslizamento; se o ângulo de avanço for menor que o de atrito, o par é autotravante.'}
+};
+const TK=Object.keys(TYPES);
+const S={type:'reto',z1:18,z2:36,m:4,alpha:20,beta:20,b:30,n1:300,T1:50,zw:1,mu:.06,q:10,slow:.08,view:'2d',play:!RM,geom:true,faults:{wear:0,mis:0,lub:0}};
+
+/* ---------- cálculo ---------- */
+function calc(s,t=s.type){
+ const m=s.m,al=s.alpha*D2R,f=s.faults,loss=Math.max(.5,1-(.07*f.wear+.05*f.mis+.12*f.lub));
+ let z1=s.z1,z2=s.z2;const o={t,z1,z2,mt:m,at:al,warn:''};const w1=s.n1*TAU/60;
+ const ext=(r1,r2,ra1,ra2,rb1,rb2,a,at,mt)=>(Math.sqrt(ra1*ra1-rb1*rb1)+Math.sqrt(ra2*ra2-rb2*rb2)-a*Math.sin(at))/(PI*mt*Math.cos(at));
+ if(t==='semfim'){z1=s.zw;o.z1=z1;const g=Math.atan(z1/s.q),ph=Math.atan(s.mu/Math.cos(al));Object.assign(o,{gamma:g,phi:ph,lock:g<ph,eta0:Math.tan(g)/Math.tan(g+ph),d1:s.q*m,d2:m*z2,i:z2/z1,pz:PI*m*z1});o.a=(o.d1+o.d2)/2}
+ else if(t==='helicoidal'){const b=s.beta*D2R;o.mt=m/Math.cos(b);o.at=Math.atan(Math.tan(al)/Math.cos(b));o.d1=o.mt*z1;o.d2=o.mt*z2;o.a=(o.d1+o.d2)/2;o.i=z2/z1}
+ else if(t==='interna'){if(z2<z1+10){z2=z1+10;o.z2=z2;o.warn='Na engrenagem interna z₂ precisa ser bem maior que z₁ para evitar interferência; foi usado z₂ = '+z2+'.'}o.d1=m*z1;o.d2=m*z2;o.a=(o.d2-o.d1)/2;o.i=z2/z1}
+ else if(t==='cremalheira'){o.d1=m*z1;o.d2=Infinity;o.a=o.d1/2;o.i=NaN}
+ else{o.d1=m*z1;o.d2=m*z2;o.i=z2/z1;if(t==='conica'){o.del1=Math.atan2(z1,z2);o.del2=PI/2-o.del1;o.Re=o.d1/(2*Math.sin(o.del1));o.a=NaN}else o.a=(o.d1+o.d2)/2}
+ const mt=o.mt,at=o.at;o.p=PI*m;o.da1=o.d1+2*m;o.df1=o.d1-2.5*m;
+ o.da2=t==='interna'?o.d2-2*m:o.d2+2*m;o.df2=t==='interna'?o.d2+2.5*m:o.d2-2.5*m;
+ const r1=o.d1/2,rb1=r1*Math.cos(at),ra1=r1+m;
+ if(t==='reto'||t==='helicoidal'){const r2=o.d2/2;o.eps=ext(r1,r2,ra1,r2+m,rb1,r2*Math.cos(at),o.a,at,mt);if(t==='helicoidal')o.epsB=s.b*Math.sin(s.beta*D2R)/(PI*m)}
+ else if(t==='interna'){const r2=o.d2/2,rb2=r2*Math.cos(at),ra2=r2-m;o.eps=(Math.sqrt(ra1*ra1-rb1*rb1)-Math.sqrt(ra2*ra2-rb2*rb2)+o.a*Math.sin(at))/(PI*m*Math.cos(at))}
+ else if(t==='cremalheira'||t==='semfim'){const r=t==='semfim'?o.d2/2:r1,rb=r*Math.cos(at),ra=r+m;o.eps=(Math.sqrt(ra*ra-rb*rb)-r*Math.sin(at)+m/Math.sin(at))/(PI*m*Math.cos(at))}
+ else{const v1=r1/Math.cos(o.del1),v2=o.d2/2/Math.cos(o.del2);o.eps=ext(v1,v2,v1+m,v2+m,v1*Math.cos(al),v2*Math.cos(al),v1+v2,al,m)}
+ o.eta=(t==='semfim'?o.eta0:TYPES[t].eta)*loss;o.loss=loss;o.P1=s.T1*w1/1000;
+ const dF=t==='conica'?o.d1-s.b*Math.sin(o.del1):o.d1;o.Ft=2000*s.T1/dF;
+ if(t==='helicoidal'){o.Fr=o.Ft*Math.tan(at);o.Fa=o.Ft*Math.tan(s.beta*D2R)}
+ else if(t==='conica'){o.Fr=o.Ft*Math.tan(al)*Math.cos(o.del1);o.Fa=o.Ft*Math.tan(al)*Math.sin(o.del1)}
+ else if(t==='semfim'){o.Fa=o.Ft/Math.tan(o.gamma+o.phi);o.Fr=o.Fa*Math.tan(al)}
+ else{o.Fr=o.Ft*Math.tan(at);o.Fa=0}
+ if(t==='cremalheira'){o.v=w1*r1/1000;o.F=o.Ft*o.eta;o.n2=NaN;o.T2=NaN;o.P2=o.P1*o.eta}
+ else{o.n2=s.n1/o.i;o.T2=s.T1*o.i*o.eta;o.P2=o.P1*o.eta}
+ o.vt=w1*r1/1000;o.fm=s.n1*z1/60;o.f1=s.n1/60;o.f2=t==='cremalheira'?0:o.n2/60;
+ o.sense={reto:'Opostos',helicoidal:'Opostos',interna:'Mesmo sentido',cremalheira:'Rotação → linear',conica:'Eixos a 90°',semfim:'Eixos reversos'}[t];
+ return o;
+}
+
+/* ---------- perfil evolvente ---------- */
+const inv=a=>Math.tan(a)-a,pol=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+function gearPts(z,m,al,addK=1,dedK=1.25,thin=0){
+ const r=m*z/2,rb=r*Math.cos(al),ra=r+addK*m,rf=Math.max(r-dedK*m,m*.6),psi=PI/(2*z)-thin,ia=inv(al),R0=Math.max(rb,rf),N=7,P=[];
+ const h=R=>Math.max(0,psi+ia-inv(Math.acos(Math.min(1,rb/R))));
+ for(let k=0;k<z;k++){const c=TAU*k/z,h0=h(R0),ht=h(ra);
+  if(rf<rb)P.push(pol(rf,c-h0));
+  for(let j=0;j<=N;j++){const R=R0+(ra-R0)*j/N;P.push(pol(R,c-h(R)))}
+  for(let j=1;j<3;j++)P.push(pol(ra,c-ht+2*ht*j/3));
+  for(let j=N;j>=0;j--){const R=R0+(ra-R0)*j/N;P.push(pol(R,c+h(R)))}
+  if(rf<rb)P.push(pol(rf,c+h0));
+  const a0=c+h0,a1=c+TAU/z-h0;for(let j=1;j<4;j++)P.push(pol(rf,a0+(a1-a0)*j/4));}
+ return P;
+}
+function rackPts(xL,xR,yp,dir,m,al,shift,bodyH){
+ const p=PI*m,ta=Math.tan(al),yr=yp-dir*1.25*m,yt=yp+dir*m,yb=yr-dir*bodyH,P=[[xL,yb],[xL,yr]];
+ const k0=Math.floor((xL-shift)/p)-1,k1=Math.ceil((xR-shift)/p)+1;
+ for(let k=k0;k<=k1;k++){const c=shift+p/2+k*p,w0=p/4+1.25*m*ta,w1=Math.max(0,p/4-m*ta);for(const q of [[c-w0,yr],[c-w1,yt],[c+w1,yt],[c+w0,yr]])if(q[0]>xL&&q[0]<xR)P.push(q)}
+ P.push([xR,yr],[xR,yb]);return P;
+}
+const PC=new Map();
+function gPath(z,m,al,addK,dedK,thin,ring){
+ const key=[z,m,al.toFixed(4),addK.toFixed(3),dedK,thin.toFixed(5),ring||0].join('|');if(PC.has(key))return PC.get(key);if(PC.size>80)PC.clear();
+ const P=new Path2D(),pts=gearPts(z,m,al,addK,dedK,thin);pts.forEach((q,i)=>i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1]));P.closePath();
+ const r=m*z/2;
+ if(ring){P.moveTo(ring,0);P.arc(0,0,ring,0,TAU)}
+ else{const rf=r-1.25*m,bo=Math.max(m*1.2,r*.22);P.moveTo(bo,0);P.arc(0,0,bo,0,TAU);
+  if(rf-bo>7*m){const hr=(rf-bo)*.26,rc=(rf+bo)/2;for(let k=0;k<5;k++){const c=pol(rc,TAU*k/5+.3);P.moveTo(c[0]+hr,c[1]);P.arc(c[0],c[1],hr,0,TAU)}}}
+ PC.set(key,P);return P;
+}
+
+/* ---------- cores ---------- */
+let C={};
+function readC(){const n=[...document.querySelectorAll('#probe i')].map(e=>getComputedStyle(e).color);C={g1:n[0],g2:n[1],ink:n[2],mute:n[3],line:n[4],pn:n[5],steel:n[6],bg:n[7],bad:n[8]}}
+readC();new MutationObserver(()=>{readC();if(T3&&T3.R){T3.key='';build3D()}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readC();if(T3&&T3.R){T3.key='';build3D()}});
+
+function sizeCv(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return{W:r.width,H:r.height,d}}
+function poly(c,P){c.beginPath();P.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath()}
+
+/* ---------- cena 2D ---------- */
+function drawScene(cv,s,t,th,o,small){
+ const {W,H,d}=sizeCv(cv),c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);if(W<20)return;
+ const m=s.m,al=o.at,f=s.faults,wA=1-.4*f.wear,z1=o.z1,z2=o.z2,thin=z=>f.wear*.25*PI/(2*z),tm=performance.now()/1000;
+ const r1=o.d1/2,r2=o.d2/2,mis=f.mis;let bx0,bx1,by0,by1;const L={};
+ if(t==='reto'||t==='helicoidal'){L.c2=[o.a+mis*.8*m,0];bx0=-r1-m;bx1=L.c2[0]+r2+m;by1=Math.max(r1,r2)+m;by0=-by1;if(t==='helicoidal'){L.dp=Math.min(s.b*.35,Math.max(r1,r2)*.3);by0-=L.dp}}
+ else if(t==='interna'){L.Ro=r2+3.6*m;L.c1=[o.a-mis*.6*m,0];bx0=-L.Ro;bx1=L.Ro;by0=-L.Ro;by1=L.Ro}
+ else if(t==='cremalheira'){bx0=-r1*2.3;bx1=r1*2.3;by0=-r1-m;by1=r1+4.6*m}
+ else if(t==='conica'){const cs=Math.cos(o.del1),sn=Math.sin(o.del1);bx0=-o.Re*cs-o.Re*.25-m;bx1=o.Re*cs+2*m;by0=-o.Re*sn-4*m;by1=o.Re*sn+o.Re*.25+m}
+ else{L.rw=o.d1/2;L.Lw=Math.max(7*o.p,r2*1.3);bx0=-Math.max(r2+m,L.Lw/2+m);bx1=-bx0;by0=-o.a-L.rw-1.5*m;by1=r2+m}
+ const pad=small?12:30,sc=Math.min((W-2*pad)/(bx1-bx0),(H-2*pad-(small?0:14))/(by1-by0)),ox=W/2-(bx0+bx1)/2*sc,oy=H/2-(by0+by1)/2*sc;
+ const SP=(x,y)=>[ox+x*sc,oy+y*sc],lw=1/sc;
+ c.setTransform(d*sc,0,0,d*sc,d*ox,d*oy);c.lineJoin='round';
+ const gear=(z,x,y,a,col,opt={})=>{const P=gPath(z,m,opt.al??al,opt.addK??wA,opt.dedK??1.25,opt.thin??thin(z),opt.ring);c.save();c.translate(x,y);c.rotate(a);c.globalAlpha=opt.alpha??1;c.fillStyle=col;c.fill(P,'evenodd');c.lineWidth=lw;c.strokeStyle=C.ink;c.globalAlpha=(opt.alpha??1)*.45;c.stroke(P);c.globalAlpha=1;
+  if(f.lub>.05&&!opt.alpha){const n=Math.round(f.lub*z*.7),rr=m*z/2;c.fillStyle='rgba(20,15,10,.55)';for(let k=0;k<n;k++){const kk=(k*7)%z,ca=TAU*kk/z+PI/(2*z)*.55*(k%2?1:-1),q=pol(rr*(0.97+((k*13)%5)*.015),ca);c.beginPath();c.arc(q[0],q[1],m*(.14+.07*((k*3)%3)),0,TAU);c.fill()}}
+  c.restore()};
+ const circ=(x,y,r,dash,col,al2=.8)=>{c.beginPath();c.arc(x,y,r,0,TAU);c.setLineDash(dash.map(v=>v*lw));c.strokeStyle=col;c.globalAlpha=al2;c.lineWidth=lw*1.2;c.stroke();c.setLineDash([]);c.globalAlpha=1};
+ const heat=(x,y)=>{const R=m*(1.2+3*f.lub),g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(255,${Math.round(200-150*f.lub)},40,${.25+.55*f.lub})`);g.addColorStop(1,'rgba(255,80,40,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,TAU);c.fill()};
+ const labels=[];const lab=(x,y,txt,col,al2='center')=>labels.push([x,y,txt,col,al2]);
+ const geo=S.geom&&!small;
+ if(t==='reto'||t==='helicoidal'){
+  const jit=f.wear*.3*(PI/z2)*Math.sin(tm*9),th2=PI+PI/z2-th*z1/z2+jit,e=mis*.35*m,[cx,cy]=[L.c2[0]+e*Math.cos(th2*2),e*Math.sin(th2*2)];
+  if(t==='helicoidal'){const tb=Math.tan(s.beta*D2R)*s.b,dx=L.dp*.55,dy=-L.dp;gear(z1,dx,dy,th+tb/r1,C.g1,{alpha:.3});gear(z2,cx+dx,cy+dy,th2-tb/r2,C.g2,{alpha:.3})}
+  gear(z1,0,0,th,C.g1);gear(z2,cx,cy,th2,C.g2);heat(r1,0);
+  if(geo){circ(0,0,r1,[6,4],C.ink);circ(cx,cy,r2,[6,4],C.ink);circ(0,0,r1*Math.cos(al),[2,4],C.mute,.7);circ(cx,cy,r2*Math.cos(al),[2,4],C.mute,.7);
+   c.beginPath();c.moveTo(r1-Math.sin(al)*2.5*m*3,-Math.cos(al)*2.5*m*3);c.lineTo(r1+Math.sin(al)*2.5*m*3,Math.cos(al)*2.5*m*3);c.strokeStyle=C.ink;c.lineWidth=lw;c.globalAlpha=.6;c.stroke();c.globalAlpha=1;
+   const yd=by1-m*.2;c.beginPath();c.moveTo(0,0);c.lineTo(0,yd);c.moveTo(cx,cy);c.lineTo(cx,yd);c.moveTo(0,yd-m*.4);c.lineTo(cx,yd-m*.4);c.strokeStyle=C.mute;c.lineWidth=lw;c.stroke();
+   lab(cx/2,yd-m*.4,'a = '+fmt(o.a,1)+' mm',C.ink);lab(0,-r1*.15,'d₁ = '+fmt(o.d1,1),C.g1);lab(cx,-r2*.15,'d₂ = '+fmt(o.d2,1),C.g2);lab(r1,-Math.cos(al)*7.5*m-m,'linha de ação · α',C.mute)}
+ }else if(t==='interna'){
+  const th2=th*z1/z2,[px,py]=L.c1;
+  gear(z2,0,0,th2,C.g2,{addK:1.15+.25*f.wear,dedK:wA,ring:L.Ro});gear(z1,px,py,th,C.g1);heat(px+r1,0);
+  if(geo){circ(0,0,r2,[6,4],C.ink);circ(px,py,r1,[6,4],C.ink);lab(0,-r2+3*m,'d₂ = '+fmt(o.d2,1),C.g2);lab(px,py-r1*.2,'d₁ = '+fmt(o.d1,1),C.g1);
+   c.beginPath();c.moveTo(0,0);c.lineTo(px,py);c.strokeStyle=C.mute;c.lineWidth=lw*1.2;c.stroke();lab(px/2,-m*.6,'a = '+fmt(o.a,1),C.ink)}
+ }else if(t==='cremalheira'){
+  const sh=-th*r1,xl=-ox/sc-o.p*2,xr=(W-ox)/sc+o.p*2;
+  poly(c,rackPts(xl,xr,r1,-1,m,al,sh,3*m));c.fillStyle=C.g2;c.fill();c.strokeStyle=C.ink;c.globalAlpha=.45;c.lineWidth=lw;c.stroke();c.globalAlpha=1;
+  gear(z1,0,0,PI/2+th,C.g1);heat(0,r1);
+  if(geo){circ(0,0,r1,[6,4],C.ink);c.beginPath();c.moveTo(xl,r1);c.lineTo(xr,r1);c.setLineDash([6*lw,4*lw]);c.strokeStyle=C.ink;c.lineWidth=lw*1.2;c.stroke();c.setLineDash([]);
+   lab(0,-r1*.2,'d₁ = '+fmt(o.d1,1),C.g1);lab(-r1*1.6,r1-m*1.6,'linha primitiva',C.mute);lab(r1*1.5,r1+3*m,(S.play?'← ':'')+'v = '+fmt(o.v,2)+' m/s',C.bg)}
+ }else if(t==='conica'){
+  const d1=o.del1,cs=Math.cos(d1),sn=Math.sin(d1),Re=o.Re,b=Math.min(s.b,Re*.45),k=(Re-b)/Re,u=[-cs,sn],up=[-cs,-sn],ug=[cs,sn];
+  const nP=g=>[sn,Math.sign(g[1])*cs],nG=g=>[Math.sign(g[0])*sn,-cs],at=(g,R,n,h)=>[g[0]*R+n[0]*h,g[1]*R+n[1]*h];
+  const cone=(gA,gB,nf,col,z,ang,back)=>{const nA=nf(gA),nB=nf(gB),ht=m*wA,hr=1.25*m;
+   poly(c,[at(gA,Re,nA,-hr),at(gA,Re-b,nA,-hr*k),at(gB,Re-b,nB,-hr*k),at(gB,Re,nB,-hr),...back(at(gB,Re,nB,-hr),at(gA,Re,nA,-hr))]);c.fillStyle=col;c.globalAlpha=.7;c.fill();c.globalAlpha=1;
+   for(const [g,n] of [[gA,nA],[gB,nB]]){poly(c,[at(g,Re,n,ht),at(g,Re-b,n,ht*k),at(g,Re-b,n,-hr*k),at(g,Re,n,-hr)]);c.fillStyle=col;c.fill();c.strokeStyle=C.ink;c.globalAlpha=.4;c.lineWidth=lw;c.stroke();c.globalAlpha=1}
+   c.strokeStyle=C.bg;c.lineWidth=lw*1.6;c.globalAlpha=.7;
+   for(let j=0;j<z;j++){const a=ang+TAU*j/z;if(Math.cos(a)<0)continue;const w=(Math.sin(a)+1)/2,L2=(p,q)=>[p[0]+(q[0]-p[0])*w,p[1]+(q[1]-p[1])*w];
+    const p1=L2(at(gA,Re,nA,0),at(gB,Re,nB,0)),p2=L2(at(gA,Re-b,nA,0),at(gB,Re-b,nB,0));c.beginPath();c.moveTo(p1[0],p1[1]);c.lineTo(p2[0],p2[1]);c.stroke()}
+   c.globalAlpha=1};
+  cone(u,up,nP,C.g1,z1,th,(p,q)=>[[p[0]-Re*.22,p[1]*.45],[q[0]-Re*.22,q[1]*.45]]);
+  cone(u,ug,nG,C.g2,z2,PI/z2-th*z1/z2,(p,q)=>[[p[0]*.45,p[1]+Re*.22],[q[0]*.45,q[1]+Re*.22]]);
+  heat(u[0]*(Re-b/2),u[1]*(Re-b/2));
+  if(geo){c.setLineDash([6*lw,4*lw]);c.strokeStyle=C.ink;c.lineWidth=lw*1.2;c.beginPath();c.moveTo(bx0,0);c.lineTo(m*3,0);c.moveTo(0,-m*3);c.lineTo(0,by1);c.moveTo(0,0);c.lineTo(u[0]*Re*1.05,u[1]*Re*1.05);c.stroke();c.setLineDash([]);
+   c.fillStyle=C.ink;c.beginPath();c.arc(0,0,m*.5,0,TAU);c.fill();
+   lab(m*1.5,-m*2,'vértice comum',C.mute,'left');lab(-Re*cs*.6,-Re*sn-m*3,'pinhão · δ₁ = '+fmt(d1/D2R,1)+'°',C.g1);lab(Re*cs*.55,Re*sn+m*2,'coroa · δ₂ = '+fmt(o.del2/D2R,1)+'°',C.g2,'left')}
+ }else{
+  const th2=th*z1/z2,rw=L.rw,yw=-o.a,sh=th2*r2,xl=-L.Lw/2,xr=L.Lw/2,rr=rw-1.25*m;
+  c.fillStyle=C.steel;c.fillRect(bx0,yw-rr*.35,bx1-bx0,rr*.7);
+  c.fillStyle=C.g1;c.fillRect(xl,yw-rr,L.Lw,2*rr);
+  poly(c,rackPts(xl,xr,yw+rw,1,m,al,sh,0));c.fill();poly(c,rackPts(xl,xr,yw-rw,-1,m,al,sh+(z1%2?o.p/2:0),0));c.fill();
+  c.save();c.beginPath();c.rect(xl,yw-rw-m,L.Lw,2*rw+2*m);c.clip();c.strokeStyle=C.bg;c.globalAlpha=.55;c.lineWidth=lw*1.5;
+  for(let k=-30;k<30;k++){const x=sh+k*o.p;c.beginPath();c.moveTo(x,yw+rr);c.lineTo(x+o.pz/2,yw-rr);c.stroke()}c.restore();
+  gear(z2,0,0,-PI/2+th2,C.g2);heat(0,-r2);
+  if(geo){circ(0,0,r2,[6,4],C.ink);lab(0,r2*.2,'d₂ = '+fmt(o.d2,1),C.g2);lab(xr-m,yw-rw-m*2,'sem-fim · '+z1+(z1>1?' entradas':' entrada'),C.ink,'right');
+   lab(-r2*.55,yw+rw+m*3.2,'γ = '+fmt(o.gamma/D2R,1)+'°',C.mute)}
+ }
+ c.setTransform(d,0,0,d,0,0);c.font=(small?'12px':'13px')+' "IBM Plex Sans",sans-serif';c.textAlign='center';
+ for(const [x,y,tx,col,a2] of labels){const [X,Y]=SP(x,y);c.textAlign=a2;const w=c.measureText(tx).width;const bx=a2==='center'?X-w/2:a2==='left'?X:X-w;c.fillStyle=col===C.bg?C.ink:C.bg;c.globalAlpha=.85;c.fillRect(bx-4,Y-13,w+8,18);c.globalAlpha=1;c.fillStyle=col===C.bg?C.bg:col;c.fillText(tx,X,Y)}
+ if(small){c.textAlign='left';c.fillStyle=C.mute;c.fillText(TYPES[t].n,10,H-10)}
+}
+
+/* ---------- 3D ---------- */
+let T3=null;
+function need3D(){if(T3)return;T3={};$('#msg3d').textContent='Carregando 3D…';const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';sc.onload=init3D;sc.onerror=()=>{$('#msg3d').textContent='Não foi possível carregar a vista 3D. Use a vista 2D.'};document.head.appendChild(sc)}
+function init3D(){
+ const box=$('#v3d'),R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));box.appendChild(R.domElement);
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(36,1,1,50000);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x3a4250,.8));const l1=new THREE.DirectionalLight(0xffffff,.95);l1.position.set(1,1.5,2);sc.add(l1);const l2=new THREE.DirectionalLight(0xffffff,.35);l2.position.set(-2,-1,-1.5);sc.add(l2);
+ Object.assign(T3,{R,sc,cam,orb:{th:.5,ph:1.1,r:400,t:[0,0,0]},key:''});
+ let dr=null;const el=R.domElement;el.style.touchAction='none';
+ el.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!dr)return;const o=T3.orb;o.th-=(e.clientX-dr.x)*.008;o.ph=Math.min(3,Math.max(.15,o.ph-(e.clientY-dr.y)*.008));dr={x:e.clientX,y:e.clientY}});
+ const up=()=>dr=null;el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('wheel',e=>{e.preventDefault();T3.orb.r*=Math.exp(e.deltaY*.001)},{passive:false});
+ const ro3=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;if(w&&h){R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}});ro3.observe(box);
+ $('#msg3d').textContent='Arraste para girar a vista · role para aproximar';build3D();
+}
+function gearGeo(z,m,al,dep,O={}){
+ const pts=gearPts(z,m,al,O.addK??1,O.dedK??1.25,O.thin||0),sh=new THREE.Shape();pts.forEach((q,i)=>i?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]));
+ const bo=Math.max(m*1.2,m*z/2*.22),hp=new THREE.Path();hp.absarc(0,0,bo,0,TAU,true);sh.holes.push(hp);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:dep,steps:O.steps||1,bevelEnabled:false,curveSegments:10});
+ if(!O.taper)g.translate(0,0,-dep/2);
+ if(O.twist||O.taper){const pa=g.attributes.position;for(let i=0;i<pa.count;i++){let x=pa.getX(i),y=pa.getY(i);const zz=pa.getZ(i);
+  if(O.twist){const a=O.twist*zz/dep,cs=Math.cos(a),sn=Math.sin(a),nx=x*cs-y*sn;y=x*sn+y*cs;x=nx}
+  if(O.taper){const k=(O.taper.Re-zz/O.taper.cd)/O.taper.Re;x*=k;y*=k}pa.setXYZ(i,x,y,zz)}g.computeVertexNormals()}
+ return g;
+}
+function build3D(){
+ if(!T3||!T3.R)return;const s=S,t=s.type,o=calc(s),m=s.m,f=s.faults;
+ const key=JSON.stringify([t,o.z1,o.z2,m,s.alpha,s.beta,s.b,f.wear,f.mis,f.lub>.3]);if(key===T3.key)return;T3.key=key;
+ if(T3.grp){T3.sc.remove(T3.grp);T3.grp.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)x.material.dispose()})}
+ const G=new THREE.Group();T3.grp=G;T3.sc.add(G);
+ const mat=col=>new THREE.MeshStandardMaterial({color:new THREE.Color(col),metalness:.3,roughness:.45,emissive:new THREE.Color(0xff3300),emissiveIntensity:f.lub*.22});
+ const M1=mat(C.g1),M2=mat(C.g2),M3=mat(C.steel),al=o.at,wA=1-.4*f.wear,thin=z=>f.wear*.25*PI/(2*z),b=s.b,z1=o.z1,z2=o.z2,r1=o.d1/2,r2=o.d2/2;
+ const P={};let size=0,tg=[0,0,0];
+ const mesh=(g,M)=>{const x=new THREE.Mesh(g,M);G.add(x);return x};
+ if(t==='reto'||t==='helicoidal'){const tw=t==='helicoidal'?b*Math.tan(s.beta*D2R):0;
+  P.g1=mesh(gearGeo(z1,o.mt,al,b,{addK:wA,thin:thin(z1),twist:tw/r1,steps:tw?14:1}),M1);
+  P.g2=mesh(gearGeo(z2,o.mt,al,b,{addK:wA,thin:thin(z2),twist:-tw/r2,steps:tw?14:1}),M2);P.g2.position.x=o.a+f.mis*.8*m;P.g2.rotation.y=f.mis*.05;size=o.a+r1+r2;tg=[o.a/2,0,0]}
+ else if(t==='interna'){const sh=new THREE.Shape(),Ro=r2+3.6*m;sh.absarc(0,0,Ro,0,TAU,false);const hp=new THREE.Path();gearPts(z2,m,al,1.15+.25*f.wear,wA,thin(z2)).forEach((q,i)=>i?hp.lineTo(q[0],q[1]):hp.moveTo(q[0],q[1]));sh.holes.push(hp);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:b,bevelEnabled:false,curveSegments:48});g.translate(0,0,-b/2);P.g2=mesh(g,M2);
+  P.g1=mesh(gearGeo(z1,m,al,b*1.15,{addK:wA,thin:thin(z1)}),M1);P.g1.position.x=o.a-f.mis*.6*m;size=2*Ro}
+ else if(t==='cremalheira'){P.g1=mesh(gearGeo(z1,m,al,b,{addK:wA,thin:thin(z1)}),M1);const Lr=r1*5,pts=rackPts(-Lr/2,Lr/2,-r1,1,m,al,0,3*m),sh=new THREE.Shape();pts.forEach((q,i)=>i?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]));
+  const g=new THREE.ExtrudeGeometry(sh,{depth:b,bevelEnabled:false});g.translate(0,0,-b/2);P.rack=mesh(g,M2);size=Lr*.7;tg=[0,-r1*.4,0]}
+ else if(t==='conica'){const bb=Math.min(b,o.Re*.45);
+  const mk=(z,del,M)=>{const gr=new THREE.Group();G.add(gr);const me=new THREE.Mesh(gearGeo(z,m,al,bb*Math.cos(del),{addK:wA,thin:thin(z),steps:4,taper:{Re:o.Re,cd:Math.cos(del)}}),M);gr.add(me);return{gr,me}};
+  const A=mk(z1,o.del1,M1),B=mk(z2,o.del2,M2);A.gr.position.set(-o.Re*Math.cos(o.del1),0,0);A.gr.rotation.y=PI/2;B.gr.position.set(0,-o.Re*Math.cos(o.del2),0);B.gr.rotation.x=-PI/2;B.gr.rotation.z=f.mis*.05;
+  P.g1=A.me;P.g2=B.me;P.bev=1;size=o.Re*1.6;tg=[-o.Re*.35,-o.Re*.35,0]}
+ else{const rw=o.d1/2,p=o.p,pz=o.pz,Lw=Math.max(7*p,r2*1.3),turns=Lw/pz,N=Math.round((p/2-pz/2+Lw/2)/p),x0=p/2-pz/2-N*p;
+  P.g2=mesh(gearGeo(z2,m,al,Math.min(b,rw*1.4),{addK:wA,thin:thin(z2)}),M2);
+  const W=new THREE.Group();W.position.y=o.a;G.add(W);P.worm=W;
+  const cy=new THREE.Mesh(new THREE.CylinderGeometry(rw-1.1*m,rw-1.1*m,Lw,32),M1);cy.rotation.z=PI/2;W.add(cy);
+  const sf=new THREE.Mesh(new THREE.CylinderGeometry(rw*.35,rw*.35,Lw*1.6,20),M3);sf.rotation.z=PI/2;W.add(sf);
+  class Hx extends THREE.Curve{constructor(ph){super();this.ph=ph}getPoint(u,v=new THREE.Vector3()){const a=u*TAU*turns;return v.set(x0+pz*a/TAU,rw*Math.cos(a+this.ph),rw*Math.sin(a+this.ph))}}
+  for(let k=0;k<z1;k++)W.add(new THREE.Mesh(new THREE.TubeGeometry(new Hx(TAU*k/z1),Math.ceil(70*turns),Math.min(p/4,1.05*m),10,false),M1));
+  size=Math.max(Lw,o.a+r2+rw)*1.1;tg=[0,o.a/2,0]}
+ T3.P=P;if(T3.lastT!==t){T3.lastT=t;T3.orb.r=size*1.9;T3.orb.t=tg;T3.orb.th=.5;T3.orb.ph=1.1}
+}
+function frame3D(th){
+ if(!T3||!T3.P)return;if(T3.lastT!==S.type)build3D();const o=calc(S),t=S.type,P=T3.P,z1=o.z1,z2=o.z2;
+ if(t==='reto'||t==='helicoidal'){P.g1.rotation.z=th;P.g2.rotation.z=PI+PI/z2-th*z1/z2}
+ else if(t==='interna'){P.g1.rotation.z=th;P.g2.rotation.z=th*z1/z2}
+ else if(t==='cremalheira'){P.g1.rotation.z=-PI/2+th;const p=o.p,sh=th*o.d1/2;P.rack.position.x=((sh%p)+p)%p}
+ else if(t==='conica'){P.g1.rotation.z=-PI/2+th;P.g2.rotation.z=PI+PI/z2-th*z1/z2}
+ else{P.worm.rotation.x=th;P.g2.rotation.z=PI/2+th*z1/z2}
+ const O=T3.orb,cam=T3.cam;cam.position.set(O.t[0]+O.r*Math.sin(O.ph)*Math.sin(O.th),O.t[1]+O.r*Math.cos(O.ph),O.t[2]+O.r*Math.sin(O.ph)*Math.cos(O.th));cam.lookAt(O.t[0],O.t[1],O.t[2]);T3.R.render(T3.sc,cam);
+}
+
+/* ---------- controles ---------- */
+const CT=[
+ {k:'z1',l:'Dentes do pinhão (z₁)',min:8,max:60,st:1,show:t=>t!=='semfim'},
+ {k:'zw',l:'Entradas do sem-fim (z₁)',min:1,max:4,st:1,show:t=>t==='semfim'},
+ {k:'z2',l:'Dentes da coroa (z₂)',min:10,max:120,st:1,show:t=>t!=='cremalheira'},
+ {k:'m',l:'Módulo m (mm)',min:1,max:10,st:.5},
+ {k:'alpha',l:'Ângulo de pressão α (°)',min:14.5,max:25,st:.5},
+ {k:'beta',l:'Ângulo de hélice β (°)',min:5,max:40,st:1,show:t=>t==='helicoidal'},
+ {k:'b',l:'Largura de face b (mm)',min:5,max:120,st:1},
+ {k:'mu',l:'Coeficiente de atrito μ',min:.01,max:.15,st:.005,show:t=>t==='semfim'},
+ {k:'n1',l:'Rotação de entrada n₁ (rpm)',min:0,max:3000,st:10},
+ {k:'T1',l:'Torque de entrada T₁ (N·m)',min:1,max:500,st:1}];
+$('#ctrl').innerHTML=CT.map(x=>`<div class="row" data-k="${x.k}"><span id="l-${x.k}">${x.l}</span><input type="range" id="r-${x.k}" aria-labelledby="l-${x.k}" min="${x.min}" max="${x.max}" step="${x.st}"><input type="number" id="n-${x.k}" aria-labelledby="l-${x.k}" min="${x.min}" max="${x.max}" step="${x.st}"></div>`).join('')+'<div class="warn" id="warn" hidden></div>';
+$('#types').innerHTML=TK.map(k=>`<button class="btn" data-t="${k}" aria-pressed="false">${TYPES[k].n}</button>`).join('');
+const opts=TK.map(k=>`<option value="${k}">${TYPES[k].n}</option>`).join('');$('#ca').innerHTML=opts;$('#cb').innerHTML=opts;$('#ca').value='reto';$('#cb').value='helicoidal';
+function syncUI(){
+ for(const x of CT){const row=document.querySelector(`.row[data-k="${x.k}"]`);row.hidden=x.show?!x.show(S.type):false;$('#r-'+x.k).value=S[x.k];$('#n-'+x.k).value=S[x.k]}
+ document.querySelectorAll('#types .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.type));
+ const f=S.faults;[['fw','wear'],['fm','mis'],['fu','lub']].forEach(([id,k])=>{$('#'+id).value=f[k];$('#'+id+'v').textContent=Math.round(f[k]*100)+'%'});
+ $('#slow').value=S.slow;$('#slowv').textContent=Math.round(S.slow*100)+'%';$('#bplay').textContent=S.play?'Pausar':'Girar';$('#bgeo').setAttribute('aria-pressed',S.geom);
+ $('#b2d').setAttribute('aria-pressed',S.view==='2d');$('#b3d').setAttribute('aria-pressed',S.view==='3d');$('#v3d').style.display=S.view==='3d'?'block':'none';$('#cv').style.display=S.view==='3d'?'none':'block';$('#msg3d').style.display=S.view==='3d'?'block':'none';
+ update();
+}
+for(const x of CT){const set=v=>{v=Math.min(x.max,Math.max(x.min,+v));if(!Number.isFinite(v))return;S[x.k]=v;$('#r-'+x.k).value=v;$('#n-'+x.k).value=v;update()};
+ $('#r-'+x.k).addEventListener('input',e=>set(e.target.value));$('#n-'+x.k).addEventListener('change',e=>set(e.target.value))}
+$('#types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.type=b.dataset.t;syncUI()});
+$('#b2d').onclick=()=>{S.view='2d';syncUI()};$('#b3d').onclick=()=>{S.view='3d';need3D();syncUI()};
+$('#bplay').onclick=()=>{S.play=!S.play;syncUI()};$('#bgeo').onclick=()=>{S.geom=!S.geom;syncUI()};
+$('#slow').oninput=e=>{S.slow=+e.target.value;$('#slowv').textContent=Math.round(S.slow*100)+'%'};
+[['fw','wear'],['fm','mis'],['fu','lub']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{S.faults[k]=+e.target.value;$('#'+id+'v').textContent=Math.round(S.faults[k]*100)+'%';update()}));
+$('#freset').onclick=()=>{S.faults={wear:0,mis:0,lub:0};syncUI()};
+$('#ca').onchange=$('#cb').onchange=()=>update();
+
+/* ---------- resultados ---------- */
+const kv=rows=>rows.filter(Boolean).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+let O=calc(S);
+function update(){
+ O=calc(S);const o=O,t=S.type,rk=t==='cremalheira';
+ $('#desc').innerHTML='<b>'+TYPES[t].n+'.</b> '+TYPES[t].desc;
+ const w=$('#warn');const ws=[o.warn,t==='semfim'&&o.lock?'Autotravante: γ = '+fmt(o.gamma/D2R,1)+'° é menor que o ângulo de atrito φ′ = '+fmt(o.phi/D2R,1)+'°. A coroa não consegue acionar o sem-fim.':'',o.eps<1.2&&t!=='semfim'?'Razão de contato baixa (ε < 1,2): o engrenamento tende a ser ruidoso.':''].filter(Boolean);
+ w.hidden=!ws.length;w.innerHTML=ws.map(esc).join('<br>');
+ $('#kpi').innerHTML=(rk?[['Velocidade linear',fmt(o.v,2)+' m/s'],['Força de avanço',fmt(o.F,0)+' N'],['Rendimento η',fmt(o.eta*100,1)+'%']]:[['Relação i = z₂/z₁',fmt(o.i,2)+' : 1'],['Rotação de saída n₂',fmt(o.n2,1)+' rpm'],['Torque de saída T₂',fmt(o.T2,1)+' N·m'],['Rendimento η',fmt(o.eta*100,1)+'%']]).map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+ $('#rgeo').innerHTML=kv([['Módulo m'+(t==='helicoidal'?' (normal / transversal)':''),t==='helicoidal'?fmt(S.m,2)+' / '+fmt(o.mt,2)+' mm':fmt(S.m,2)+' mm'],['Passo p = π·m',fmt(o.p,2)+' mm'],[t==='semfim'?'Diâmetro do sem-fim d₁':'Diâmetro primitivo d₁',fmt(o.d1,1)+' mm'],!rk&&['Diâmetro primitivo d₂',fmt(o.d2,1)+' mm'],['Diâmetro de cabeça d<sub>a1</sub>',fmt(o.da1,1)+' mm'],['Diâmetro de pé d<sub>f1</sub>',fmt(o.df1,1)+' mm'],!rk&&['Diâmetro de cabeça d<sub>a2</sub>',fmt(o.da2,1)+' mm'],
+  Number.isFinite(o.a)&&!rk&&['Distância entre centros a',fmt(o.a,1)+' mm'],t==='conica'&&['Ângulos de cone δ₁ / δ₂',fmt(o.del1/D2R,1)+'° / '+fmt(o.del2/D2R,1)+'°'],t==='semfim'&&['Ângulo de avanço γ',fmt(o.gamma/D2R,2)+'°'],['Razão de contato εα',fmt(o.eps,2)],t==='helicoidal'&&['Recobrimento εβ',fmt(o.epsB,2)]]);
+ $('#rtra').innerHTML=kv([['Sentido de giro',o.sense],!rk&&['Relação i',fmt(o.i,2)],['Rotação n₁',fmt(S.n1,0)+' rpm'],rk?['Velocidade v',fmt(o.v,2)+' m/s']:['Rotação n₂',fmt(o.n2,1)+' rpm'],['Torque T₁',fmt(S.T1,1)+' N·m'],rk?['Força F',fmt(o.F,0)+' N']:['Torque T₂ = T₁·i·η',fmt(o.T2,1)+' N·m'],['Rendimento η',fmt(o.eta*100,1)+'%'],['Potência de entrada',fmt(o.P1,2)+' kW'],['Perdas',fmt(o.P1-o.P2,3)+' kW'],['Velocidade tangencial',fmt(o.vt,2)+' m/s'],['Freq. de engrenamento fₘ',fmt(o.fm,1)+' Hz']]);
+ $('#rfor').innerHTML=kv([['Tangencial Ft = 2T₁/d₁',fmt(o.Ft,0)+' N'],['Radial Fr',fmt(o.Fr,0)+' N'],['Axial Fa'+(t==='semfim'?' (no sem-fim)':''),fmt(o.Fa,0)+' N'],['Resultante',fmt(Math.hypot(o.Ft,o.Fr,o.Fa),0)+' N']])+
+  `<dd style="grid-column:1/-1;text-align:left;white-space:normal;font-family:inherit" class="small muted">${t==='helicoidal'?'A força axial cresce com tan β e precisa de mancal de escora.':t==='semfim'?'A força tangencial da coroa é igual à axial no sem-fim.':t==='conica'?'Forças calculadas no diâmetro médio do pinhão.':'Fr = Ft·tan α empurra as engrenagens para longe uma da outra.'}</dd>`;
+ const nmax=Math.max(S.n1,rk?0:o.n2)||1,tmax=Math.max(S.T1,rk?0:o.T2)||1;
+ const bar=(l,v,mx,col,u,d)=>`<div class="r"><span>${l}</span><div class="t"><i style="width:${Math.min(100,v/mx*100)}%;background:${col}"></i></div><b class="num">${fmt(v,d)} ${u}</b></div>`;
+ $('#bars').innerHTML=rk?bar('Rotação n₁',S.n1,nmax,'var(--g1)','rpm',0)+bar('Torque T₁',S.T1,tmax,'var(--g1)','N·m',1)+`<p class="small" style="margin:4px 0 0">Saída linear: v = ${fmt(o.v,2)} m/s · F = ${fmt(o.F,0)} N</p>`:bar('Rotação n₁',S.n1,nmax,'var(--g1)','rpm',0)+bar('Rotação n₂',o.n2,nmax,'var(--g2)','rpm',1)+bar('Torque T₁',S.T1,tmax,'var(--g1)','N·m',1)+bar('Torque T₂',o.T2,tmax,'var(--g2)','N·m',1);
+ $('#lg1').innerHTML=`<span><i style="background:var(--g1)"></i>Entrada n₁</span>`+(rk?'':`<span><i style="background:var(--g2)"></i>Saída n₂</span>`)+'<span class="muted">rpm, últimos 15 s</span>';
+ $('#lg2').innerHTML=`<span><i style="background:var(--g1)"></i>Entrada T₁</span>`+(rk?'':`<span><i style="background:var(--g2)"></i>Saída T₂</span>`)+'<span class="muted">N·m</span>';
+ updCmp();updFaults();if(T3&&T3.R)clearTimeout(T3.tm),T3.tm=setTimeout(build3D,120);
+}
+function updCmp(){
+ const row=(o,t)=>kv([[t==='cremalheira'?'Velocidade v':'Relação i',t==='cremalheira'?fmt(o.v,2)+' m/s':fmt(o.i,2)],[t==='cremalheira'?'Força F':'Torque T₂',t==='cremalheira'?fmt(o.F,0)+' N':fmt(o.T2,1)+' N·m'],['Rendimento η',fmt(o.eta*100,1)+'%'],['Força axial',fmt(o.Fa,0)+' N'],['Eixos',TYPES[t].eixos]]);
+ $('#da').innerHTML=row(calc(S,$('#ca').value),$('#ca').value);$('#db').innerHTML=row(calc(S,$('#cb').value),$('#cb').value);
+ $('#tcmp').innerHTML='<thead><tr><th>Tipo</th><th>Eixos</th><th>Relação</th><th>Saída</th><th>η</th><th>Fa (N)</th><th>Ruído</th><th>Custo</th><th>Aplicações</th></tr></thead><tbody>'+TK.map(t=>{const o=calc(S,t),rk=t==='cremalheira';
+  return `<tr><td><b>${TYPES[t].n}</b></td><td>${TYPES[t].eixos}</td><td class="n">${rk?'—':fmt(o.i,2)+' : 1'}</td><td class="n">${rk?fmt(o.v,2)+' m/s · '+fmt(o.F,0)+' N':fmt(o.n2,0)+' rpm · '+fmt(o.T2,1)+' N·m'}</td><td class="n">${fmt(o.eta*100,1)}%</td><td class="n">${fmt(o.Fa,0)}</td><td>${TYPES[t].ruido}</td><td>${TYPES[t].custo}</td><td>${TYPES[t].uso}</td></tr>`}).join('')+'</tbody>';
+}
+
+/* ---------- falhas ---------- */
+function updFaults(){
+ const f=S.faults,o=O,bk=.04*S.m+f.wear*.3*S.m,dT=15+45*f.lub+10*f.mis+8*f.wear,vib=1+2.2*f.wear+2.6*f.mis+1.4*f.lub;
+ $('#meter').innerHTML=[['Rendimento η',fmt(o.eta*100,1)+'%'],['Folga estimada',fmt(bk,2)+' mm'],['Aquecimento ΔT',fmt(dT,0)+' °C'],['Vibração global',fmt(vib,1)+'× nominal']].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+ const lv=v=>v<.05?'ausente':v<.35?'leve':v<.7?'moderado':'severo';
+ $('#diag').innerHTML=[['Desgaste',f.wear,'Perda de material nos flancos por abrasão ou adesão; perfil deixa de ser evolvente.','Aumento de folga, batidas na inversão de carga, harmônicas 2fₘ e 3fₘ mais altas.','Partículas no óleo, sobrecarga, material ou tratamento térmico inadequado.'],
+  ['Desalinhamento',f.mis,'Eixos não paralelos ou com distância entre centros errada; contato concentrado numa ponta do dente.','Bandas laterais em fₘ ± f do eixo, batimento 1× por volta, marcas de contato na borda.','Montagem, deflexão de eixos, mancais gastos, base empenada.'],
+  ['Lubrificação deficiente',f.lub,'Filme de óleo insuficiente: contato metal-metal, atrito e temperatura sobem.','Pitting (crateras) por fadiga superficial, scuffing, ruído de banda larga, perda de rendimento.','Nível baixo, viscosidade errada, óleo degradado ou contaminado.']]
+  .map(([n,v,a,b,c2])=>`<div class="card"><h3>${n} <span class="muted small">· ${lv(v)}</span></h3><p><b>O que é:</b> ${a}</p><p><b>Sintomas:</b> ${b}</p><p><b>Causas comuns:</b> ${c2}</p></div>`).join('');
+}
+function drawSpec(){
+ const cv=$('#spec'),{W,H,d}=sizeCv(cv),c=cv.getContext('2d'),f=S.faults,o=O;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);if(W<20)return;
+ const L=40,R=10,T=14,B=26,fm=o.fm||1,fs=(o.f2||o.f1)||fm/10,xm=3.6*fm,X=v=>L+(W-L-R)*v/xm,Y=a=>T+(H-T-B)*(1-Math.min(1,a/1.6));
+ c.strokeStyle=C.line;c.lineWidth=1;c.fillStyle=C.mute;c.font='12px "IBM Plex Sans",sans-serif';
+ for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke()}
+ c.textAlign='right';c.fillText('amp.',L-4,T+4);c.textAlign='center';
+ c.strokeStyle=C.mute;c.globalAlpha=.6;c.beginPath();let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let x=L;x<W-R;x+=2){const fr=(x-L)/(W-L-R)*xm,hump=f.lub*.25*Math.exp(-(((fr-2.7*fm)/(fm*.7))**2));const a=.02+f.lub*.06+hump+rnd()*(.02+f.lub*.05);x===L?c.moveTo(x,Y(a)):c.lineTo(x,Y(a))}c.stroke();c.globalAlpha=1;
+ const st=(fr,a,col,w)=>{if(fr<=0||fr>=xm)return;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(X(fr),Y(0));c.lineTo(X(fr),Y(a));c.stroke()};
+ [1,.35,.15].forEach((a0,h)=>{const n=h+1,a=a0*(1+f.wear*[.3,1.3,2.2][h]);st(n*fm,a,C.g1,3);if(W>520||n===1)c.fillStyle=C.ink,c.fillText(n===1?'fₘ':n+'fₘ',X(n*fm),H-8);
+  for(let k=1;k<=3;k++){const sa=(f.mis*.45+f.wear*.18)*a0*1.6/k;if(sa>.01){st(n*fm-k*fs,sa,C.g2,2);st(n*fm+k*fs,sa,C.g2,2)}}});
+ st(o.f1,.1+f.mis*.5,C.ink,2);c.textAlign='left';c.fillStyle=C.mute;c.fillText('fₘ = '+fmt(fm,1)+' Hz',L+4,T+12);
+}
+
+/* ---------- gráficos ---------- */
+const NS=150,HS={n1:[],n2:[],T1:[],T2:[]};let nA=S.n1,tA=S.T1,lastS=0;
+function sample(th){
+ const o=O,f=S.faults,rk=S.type==='cremalheira',th2=th*o.z1/(o.z2||1),rn=Math.random()-.5;
+ const n2=rk?NaN:nA/o.i*(1+.02*f.mis*Math.sin(th2)+.012*f.wear*rn),T2=rk?NaN:tA*o.i*o.eta*(1+.09*f.mis*Math.sin(th2)+.07*f.wear*Math.sin(th*o.z1*.37)+.05*f.lub*rn);
+ for(const [k,v] of [['n1',nA*(1+.004*f.mis*Math.sin(th))],['n2',n2],['T1',tA*(1+.03*f.lub*rn)],['T2',T2]]){HS[k].push(v);if(HS[k].length>NS)HS[k].shift()}
+}
+function chart(cv,ser){
+ const {W,H,d}=sizeCv(cv),c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);if(W<20)return;
+ const L=52,R=8,T=10,B=10;let mx=0;ser.forEach(s=>s.v.forEach(v=>{if(v>mx)mx=v}));mx=mx>0?mx*1.15:1;const e=10**Math.floor(Math.log10(mx));mx=Math.ceil(mx/e*2)/2*e;
+ c.font='12px "IBM Plex Sans",sans-serif';c.lineWidth=1;
+ for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;c.strokeStyle=C.line;c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillStyle=C.mute;c.textAlign='right';c.fillText(fmt(mx*(1-i/4),mx<10?1:0),L-6,y+4)}
+ for(const s of ser){if(!s.v.length||!Number.isFinite(s.v[0]))continue;c.strokeStyle=s.c;c.lineWidth=2.2;c.beginPath();const n=s.v.length;s.v.forEach((v,i)=>{const x=L+(W-L-R)*(i+NS-n)/(NS-1),y=T+(H-T-B)*(1-v/mx);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}
+}
+
+/* ---------- quiz ---------- */
+const QS=[
+ {id:'q1',q:'Para que duas engrenagens de dentes retos engrenem corretamente, elas precisam ter o mesmo…',o:['Número de dentes','Módulo e ângulo de pressão','Diâmetro primitivo','Largura de face'],c:1,e:'O módulo define o tamanho do dente (p = π·m) e o ângulo de pressão define a forma do perfil evolvente. Com módulos ou ângulos diferentes os passos de base não coincidem e o engrenamento não é conjugado.'},
+ {id:'q2',q:'Em um par de dentes retos com z₂ = 3·z₁, desprezando perdas, o torque na coroa é…',o:['3 vezes menor','Igual ao do pinhão','3 vezes maior','9 vezes maior'],c:2,e:'A potência se conserva: T₁·ω₁ = T₂·ω₂. Como ω₂ = ω₁/3, o torque de saída é T₂ = 3·T₁. Com perdas, T₂ = T₁·i·η.'},
+ {id:'q3',q:'Uma engrenagem com módulo m = 3 mm e z = 40 dentes tem diâmetro primitivo de…',o:['43 mm','112,5 mm','120 mm','126 mm'],c:2,e:'d = m·z = 3 × 40 = 120 mm. 126 mm seria o diâmetro de cabeça (d + 2m) e 112,5 mm o diâmetro de pé (d − 2,5m).'},
+ {id:'q4',q:'Qual a principal consequência de usar engrenagens helicoidais em vez de dentes retos?',o:['Relação de transmissão maior','Surgimento de força axial nos mancais','Eixos passam a ser perpendiculares','O rendimento cai abaixo de 50%'],c:1,e:'A inclinação β dos dentes gera Fa = Ft·tan β. Em troca, o contato é progressivo e o ruído menor. Engrenagens em espinha de peixe cancelam essa força axial.'},
+ {id:'q5',q:'Num par formado por pinhão e engrenagem interna, os eixos giram…',o:['Em sentidos opostos','No mesmo sentido','Um deles fica parado','Depende do módulo'],c:1,e:'No engrenamento interno o ponto de contato fica do mesmo lado dos dois centros, então os dois giram no mesmo sentido; a distância entre centros é a = (d₂ − d₁)/2.'},
+ {id:'q6',q:'Um sem-fim de 1 entrada aciona uma coroa de 40 dentes. A relação de transmissão é…',o:['1 : 1','4 : 1','40 : 1','400 : 1'],c:2,e:'i = z₂ / número de entradas = 40/1 = 40. A cada volta do sem-fim a coroa avança um dente. Com 2 entradas a relação cairia para 20 : 1.'},
+ {id:'q7',q:'Um par sem-fim e coroa é autotravante quando…',o:['O ângulo de avanço γ é menor que o ângulo de atrito φ′','O sem-fim tem 4 entradas','O módulo é maior que 5 mm','A coroa tem mais de 100 dentes'],c:0,e:'O rendimento com a coroa motora é tan(γ − φ′)/tan γ; se γ < φ′ ele fica negativo e a coroa não consegue girar o sem-fim. Por isso guinchos usam sem-fim de 1 entrada. Teste na simulação com μ alto.'},
+ {id:'q8',q:'Engrenagens cônicas são usadas para transmitir movimento entre eixos…',o:['Paralelos','Concorrentes (que se cruzam)','Reversos sem interseção','Coaxiais'],c:1,e:'Os cones primitivos têm vértice comum, onde os eixos se encontram, geralmente a 90°. Para eixos reversos usa-se sem-fim ou engrenagens hipoides.'},
+ {id:'q9',q:'Um pinhão de 20 dentes gira a 1 200 rpm. A frequência de engrenamento é…',o:['20 Hz','60 Hz','400 Hz','24 000 Hz'],c:2,e:'fₘ = n·z/60 = 1 200 × 20 / 60 = 400 Hz. É o pico dominante no espectro de vibração de uma caixa de engrenagens.'},
+ {id:'q10',q:'No espectro de vibração, bandas laterais em torno de fₘ espaçadas da rotação de um eixo indicam tipicamente…',o:['Funcionamento ideal','Modulação por desalinhamento, excentricidade ou dente danificado','Excesso de lubrificante','Que o motor está desligado'],c:1,e:'A carga no dente varia uma vez por volta do eixo defeituoso, modulando a amplitude em fₘ. Veja na aba Falhas: aumente o desalinhamento e surgem pares de picos em fₘ ± f.'},
+ {id:'q11',q:'Crateras (pitting) nos flancos dos dentes são causadas principalmente por…',o:['Corrosão química do aço','Fadiga de contato superficial, agravada por lubrificação inadequada','Choque térmico na têmpera','Excesso de folga'],c:1,e:'As tensões de contato de Hertz, repetidas a cada engrenamento, iniciam trincas logo abaixo da superfície que destacam pequenas partículas. Óleo inadequado aumenta o atrito e acelera o processo.'},
+ {id:'q12',q:'Uma razão de contato εα = 1,6 significa que…',o:['Só um par de dentes trabalha','Em média 1,6 pares de dentes estão em contato, alternando entre 1 e 2','O rendimento é 60%','O pinhão tem 60% mais dentes'],c:1,e:'Durante 60% do ciclo há dois pares em contato e no restante apenas um. Valores acima de 1,2 garantem continuidade e menos ruído.'},
+ {id:'d1',dyn:1,q:'',lab:'Cálculo de n₂ (valores sorteados)'},{id:'d2',dyn:2,q:'',lab:'Cálculo de T₂ com rendimento (valores sorteados)'},{id:'d3',dyn:3,q:'',lab:'Distância entre centros (valores sorteados)'}];
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function shuf(arr,ci){const idx=arr.map((_,i)=>i).sort(()=>Math.random()-.5);return{o:idx.map(i=>arr[i]),c:idx.indexOf(ci)}}
+function dyn(q){
+ if(q.dyn===1){const z1=ri(12,25),k=ri(2,5),z2=z1*k,n1=ri(6,30)*100,n2=n1/k;const s=shuf([fmt(n2,0)+' rpm',fmt(n1*k,0)+' rpm',fmt(n1/(k+1),0)+' rpm',fmt(n1-z2,0)+' rpm'],0);return{...q,q:`Pinhão com z₁ = ${z1} a n₁ = ${n1} rpm aciona coroa com z₂ = ${z2}. Qual a rotação n₂?`,o:s.o,c:s.c,e:`i = z₂/z₁ = ${z2}/${z1} = ${k}. Então n₂ = n₁/i = ${n1}/${k} = ${fmt(n2,0)} rpm. A coroa maior gira mais devagar.`}}
+ if(q.dyn===2){const z1=ri(15,24),z2=z1*ri(2,4),T1=ri(2,20)*5,eta=.96,i=z2/z1,T2=T1*i*eta;const s=shuf([fmt(T2,1)+' N·m',fmt(T1*i,1)+' N·m',fmt(T1/i,1)+' N·m',fmt(T1*eta,1)+' N·m'],0);return{...q,q:`Um par com z₁ = ${z1}, z₂ = ${z2} e rendimento de 96% recebe T₁ = ${T1} N·m. Qual o torque na saída?`,o:s.o,c:s.c,e:`T₂ = T₁·i·η = ${T1} × ${fmt(i,2)} × 0,96 = ${fmt(T2,1)} N·m. Sem perdas seriam ${fmt(T1*i,1)} N·m.`}}
+ const m=[2,2.5,3,4,5][ri(0,4)],z1=ri(14,24),z2=ri(30,60),a=m*(z1+z2)/2;const s=shuf([fmt(a,1)+' mm',fmt(m*(z1+z2),1)+' mm',fmt(m*(z2-z1)/2,1)+' mm',fmt((z1+z2)/2,1)+' mm'],0);
+ return{...q,q:`Qual a distância entre centros de um par externo de dentes retos com m = ${fmt(m,1)} mm, z₁ = ${z1} e z₂ = ${z2}?`,o:s.o,c:s.c,e:`a = (d₁ + d₂)/2 = m·(z₁ + z₂)/2 = ${fmt(m,1)} × ${z1+z2} / 2 = ${fmt(a,1)} mm. Para engrenagem interna seria m·(z₂ − z₁)/2.`}
+}
+let QA=[],score=[0,0];
+function buildQuiz(){
+ const sel=DOC.q.length?QS.filter(q=>DOC.q.includes(q.id)):QS;QA=sel.map(q=>q.dyn?dyn(q):q);score=[0,0];
+ $('#qnote').className='note'+(DOC.q.length||DOC.note?' on':'');$('#qnote').textContent=(DOC.q.length?'Lista definida pelo docente. ':'')+(DOC.note||'');
+ $('#qz').innerHTML=QA.map((q,i)=>`<div class="card q" data-i="${i}"><h3>${i+1}. ${esc(q.q)}</h3><div class="ops">${q.o.map((x,j)=>`<button data-j="${j}">${String.fromCharCode(97+j)}) ${esc(x)}</button>`).join('')}</div><div class="fb" role="status"></div></div>`).join('');
+ $('#qs').textContent='0 / '+QA.length;
+}
+$('#qz').addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(!b)return;const card=b.closest('.q');if(card.dataset.done)return;card.dataset.done=1;
+ const q=QA[+card.dataset.i],j=+b.dataset.j,ok=j===q.c;score[0]+=ok?1:0;score[1]++;
+ card.querySelectorAll('button').forEach((x,k)=>{x.disabled=true;if(k===q.c)x.classList.add('ok');else if(k===j)x.classList.add('no')});
+ const fb=card.querySelector('.fb');fb.classList.add('on');fb.innerHTML=`<b style="color:var(${ok?'--ok':'--bad'})">${ok?'Correto.':'Ainda não.'}</b> ${esc(q.e)}`;
+ $('#qs').textContent=score[0]+' / '+QA.length});
+$('#qnew').onclick=buildQuiz;
+
+/* ---------- painel docente ---------- */
+const DEMOS=[
+ {id:'p1',n:'Redutor simples 1 : 2',s:{type:'reto',z1:18,z2:36,m:4,n1:300,T1:50}},
+ {id:'p2',n:'Redutor 1 : 4 de alto torque',s:{type:'reto',z1:15,z2:60,m:5,n1:600,T1:80}},
+ {id:'p3',n:'Multiplicador de velocidade',s:{type:'reto',z1:48,z2:16,m:3,n1:200,T1:120}},
+ {id:'p4',n:'Helicoidal e força axial (β = 25°)',s:{type:'helicoidal',z1:20,z2:40,m:3,beta:25,b:40,n1:900,T1:60}},
+ {id:'p5',n:'Engrenagem interna',s:{type:'interna',z1:20,z2:70,m:3,n1:400,T1:40}},
+ {id:'p6',n:'Pinhão e cremalheira',s:{type:'cremalheira',z1:16,m:4,n1:60,T1:30}},
+ {id:'p7',n:'Cônica a 90° (diferencial)',s:{type:'conica',z1:15,z2:40,m:4,b:25,n1:400,T1:60}},
+ {id:'p8',n:'Sem-fim autotravante',s:{type:'semfim',zw:1,z2:40,m:3,mu:.08,n1:1450,T1:10}},
+ {id:'p9',n:'Sem-fim com 4 entradas',s:{type:'semfim',zw:4,z2:40,m:3,mu:.05,n1:1450,T1:10}},
+ {id:'f1',n:'Falha: desgaste severo',s:{type:'reto',z1:18,z2:36,faults:{wear:.8,mis:0,lub:.1}}},
+ {id:'f2',n:'Falha: desalinhamento',s:{type:'reto',z1:18,z2:36,faults:{wear:0,mis:.8,lub:0}}},
+ {id:'f3',n:'Falha: lubrificação deficiente',s:{type:'helicoidal',z1:20,z2:40,faults:{wear:.1,mis:0,lub:.85}}}];
+let DOC={d:[],q:[],note:''};try{const v=JSON.parse(localStorage.getItem('engr-docente-v1')||'null');if(v&&Array.isArray(v.d))DOC=v}catch(e){}
+$('#ddemo').innerHTML=DEMOS.map(x=>`<label class="chk"><input type="checkbox" value="${x.id}">${esc(x.n)}</label>`).join('');
+$('#dq').innerHTML=QS.map((q,i)=>`<label class="chk"><input type="checkbox" value="${q.id}">${i+1}. ${esc(q.dyn?q.lab:q.q)}</label>`).join('');
+function docUI(){document.querySelectorAll('#ddemo input').forEach(x=>x.checked=DOC.d.includes(x.value));document.querySelectorAll('#dq input').forEach(x=>x.checked=DOC.q.includes(x.value));$('#dnote').value=DOC.note||'';
+ const r=$('#roteiro'),ds=DEMOS.filter(x=>DOC.d.includes(x.id));r.className='roteiro'+(ds.length?' on':'');r.innerHTML='<b>Roteiro da turma:</b>'+ds.map(x=>`<button class="btn" data-p="${x.id}">${esc(x.n)}</button>`).join('')}
+function loadDemo(id){const x=DEMOS.find(d=>d.id===id);if(!x)return;S.faults={wear:0,mis:0,lub:0};Object.assign(S,JSON.parse(JSON.stringify(x.s)));syncUI();if(location.hash!=='#simulacao'&&!x.id.startsWith('f'))location.hash='#simulacao';else if(x.id.startsWith('f')&&location.hash!=='#falhas')location.hash='#falhas'}
+$('#roteiro').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)loadDemo(b.dataset.p)});
+$('#dapply').onclick=()=>{DOC={d:[...document.querySelectorAll('#ddemo input:checked')].map(x=>x.value),q:[...document.querySelectorAll('#dq input:checked')].map(x=>x.value),note:$('#dnote').value.trim()};try{localStorage.setItem('engr-docente-v1',JSON.stringify(DOC))}catch(e){}docUI();buildQuiz();$('#dmsg').textContent='Aplicado: '+DOC.d.length+' demonstração(ões) e '+(DOC.q.length||'todas as')+' questão(ões).'};
+$('#dall').onclick=()=>document.querySelectorAll('#ddemo input,#dq input').forEach(x=>x.checked=true);
+$('#dclr').onclick=()=>{document.querySelectorAll('#ddemo input,#dq input').forEach(x=>x.checked=false);$('#dnote').value=''};
+$('#dcopy').onclick=async()=>{const d=DEMOS.filter(x=>[...document.querySelectorAll('#ddemo input:checked')].some(i=>i.value===x.id)),q=QS.filter(x=>[...document.querySelectorAll('#dq input:checked')].some(i=>i.value===x.id));
+ const txt='Roteiro de aula — Engrenagens em movimento\n\nDemonstrações:\n'+(d.map((x,i)=>`${i+1}. ${x.n}`).join('\n')||'—')+'\n\nQuestões:\n'+(q.map((x,i)=>`${i+1}. ${x.dyn?x.lab:x.q}`).join('\n')||'—')+($('#dnote').value.trim()?'\n\nOrientação: '+$('#dnote').value.trim():'');
+ try{await navigator.clipboard.writeText(txt);$('#dmsg').textContent='Roteiro copiado.'}catch(e){$('#dmsg').textContent='Não foi possível copiar automaticamente neste navegador.'}};
+
+/* ---------- navegação e laço ---------- */
+const VIEWS=['simulacao','comparacao','falhas','quiz','docente'];let cur='simulacao';
+function route(){const h=location.hash.slice(1);cur=VIEWS.includes(h)?h:'simulacao';
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===cur||(cur==='simulacao'&&v.id==='sim-res')));
+ document.querySelectorAll('nav.tabs a').forEach(a=>{const on=a.getAttribute('href')==='#'+cur;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+addEventListener('hashchange',route);
+let th=0,last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(S.play)th+=S.n1*TAU/60*S.slow*dt;
+ nA+=(S.n1-nA)*Math.min(1,dt*2.5);tA+=(S.T1-tA)*Math.min(1,dt*2.5);
+ if(now-lastS>100){lastS=now;sample(th)}
+ if(cur==='simulacao'){if(S.view==='3d')frame3D(th);else drawScene($('#cv'),S,S.type,th,O);
+  const rk=S.type==='cremalheira';chart($('#ch1'),[{v:HS.n1,c:C.g1},{v:rk?[]:HS.n2,c:C.g2}]);chart($('#ch2'),[{v:HS.T1,c:C.g1},{v:rk?[]:HS.T2,c:C.g2}])}
+ else if(cur==='comparacao'){const a=$('#ca').value,b=$('#cb').value;drawScene($('#cva'),S,a,th,calc(S,a),true);drawScene($('#cvb'),S,b,th,calc(S,b),true)}
+ else if(cur==='falhas'){drawScene($('#cvf'),S,S.type,th,O,false);drawSpec()}
+ requestAnimationFrame(loop)}
+route();docUI();buildQuiz();syncUI();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
